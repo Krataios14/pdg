@@ -39,6 +39,22 @@ build, for example:
 Multi-config generators such as Visual Studio place these executables under
 `build/Release`.
 
+### Sanitizer builds (Linux)
+
+The CI runs a dedicated Ubuntu job that builds with AddressSanitizer and
+UndefinedBehaviorSanitizer. To reproduce locally:
+
+```bash
+cmake -S . -B build-san -DCMAKE_BUILD_TYPE=Debug \
+  -DCMAKE_CXX_FLAGS="-fsanitize=address,undefined -fno-omit-frame-pointer" \
+  -DCMAKE_EXE_LINKER_FLAGS="-fsanitize=address,undefined"
+cmake --build build-san --parallel
+ctest --test-dir build-san --output-on-failure
+```
+
+These flags are kept local to the sanitizer build directory and do not affect
+the installed library or normal downstream builds.
+
 ## Code and numerical expectations
 
 - Match the style and naming of the surrounding code. Public declarations live

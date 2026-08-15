@@ -46,14 +46,14 @@ UndefinedBehaviorSanitizer. To reproduce locally:
 
 ```bash
 cmake -S . -B build-san -DCMAKE_BUILD_TYPE=Debug \
-  -DCMAKE_CXX_FLAGS="-fsanitize=address,undefined -fno-omit-frame-pointer" \
+  -DCMAKE_CXX_FLAGS="-fsanitize=address,undefined -fno-omit-frame-pointer -fno-sanitize-recover=undefined" \
   -DCMAKE_EXE_LINKER_FLAGS="-fsanitize=address,undefined"
 cmake --build build-san --parallel
 ctest --test-dir build-san --output-on-failure
 ```
 
-These flags are kept local to the sanitizer build directory and do not affect
-the installed library or normal downstream builds.
+These flags are local to `build-san`; use a separate build directory for normal
+or installable artifacts.
 
 ## Code and numerical expectations
 

@@ -66,6 +66,20 @@ ctest --test-dir build
 
 C++17, CMake >= 3.16. Tested with GCC 13; CI also builds MSVC and clang.
 
+To install `pdg` and consume it from another CMake project:
+
+```bash
+cmake --install build --prefix /path/to/pdg-install
+```
+
+```cmake
+find_package(pdg CONFIG REQUIRED)
+target_link_libraries(my_app PRIVATE pdg::pdg)
+```
+
+Pass the install prefix through `CMAKE_PREFIX_PATH` when configuring the
+consumer project if it is outside CMake's standard search locations.
+
 ## Usage
 
 3-DoF, classic Mars descent numbers:

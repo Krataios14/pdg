@@ -1,6 +1,9 @@
 cmake_minimum_required(VERSION 3.16)
 project(pdg VERSION 0.1.0 LANGUAGES CXX)
 
+include(CMakePackageConfigHelpers)
+include(GNUInstallDirs)
+
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
@@ -23,9 +26,10 @@ add_library(pdg STATIC
   src/mc.cpp
 )
 add_library(pdg::pdg ALIAS pdg)
+target_compile_features(pdg PUBLIC cxx_std_17)
 target_include_directories(pdg PUBLIC
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
-  $<INSTALL_INTERFACE:include>
+  $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>
 )
 
 if(PDG_WARNINGS)
@@ -46,6 +50,17 @@ if(PDG_BUILD_TESTS)
     target_link_libraries(test_${t} PRIVATE pdg)
     add_test(NAME ${t} COMMAND test_${t})
   endforeach()
+
+  add_test(NAME package-consumer
+    COMMAND ${CMAKE_COMMAND}
+      "-DPDG_BINARY_DIR=${CMAKE_BINARY_DIR}"
+      "-DPDG_SOURCE_DIR=${CMAKE_SOURCE_DIR}"
+      "-DPDG_BUILD_CONFIG=$<CONFIG>"
+      "-DPDG_GENERATOR=${CMAKE_GENERATOR}"
+      "-DPDG_GENERATOR_PLATFORM=${CMAKE_GENERATOR_PLATFORM}"
+      "-DPDG_GENERATOR_TOOLSET=${CMAKE_GENERATOR_TOOLSET}"
+      -P "${CMAKE_SOURCE_DIR}/cmake/test_package.cmake"
+  )
 endif()
 
 if(PDG_BUILD_EXAMPLES)
@@ -55,5 +70,35 @@ if(PDG_BUILD_EXAMPLES)
   endforeach()
 endif()
 
-install(TARGETS pdg EXPORT pdgTargets ARCHIVE DESTINATION lib)
-install(DIRECTORY include/pdg DESTINATION include)
+set(PDG_INSTALL_CMAKEDIR "${CMAKE_INSTALL_LIBDIR}/cmake/pdg")
+
+install(TARGETS pdg
+  EXPORT pdgTargets
+  ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
+  LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
+  RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+  INCLUDES DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}
+)
+install(DIRECTORY include/pdg DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
+
+configure_package_config_file(
+  cmake/pdgConfig.cmake.in
+  "${CMAKE_CURRENT_BINARY_DIR}/pdgConfig.cmake"
+  INSTALL_DESTINATION "${PDG_INSTALL_CMAKEDIR}"
+)
+write_basic_package_version_file(
+  "${CMAKE_CURRENT_BINARY_DIR}/pdgConfigVersion.cmake"
+  VERSION ${PROJECT_VERSION}
+  COMPATIBILITY SameMajorVersion
+)
+
+install(EXPORT pdgTargets
+  FILE pdgTargets.cmake
+  NAMESPACE pdg::
+  DESTINATION "${PDG_INSTALL_CMAKEDIR}"
+)
+install(FILES
+  "${CMAKE_CURRENT_BINARY_DIR}/pdgConfig.cmake"
+  "${CMAKE_CURRENT_BINARY_DIR}/pdgConfigVersion.cmake"
+  DESTINATION "${PDG_INSTALL_CMAKEDIR}"
+)
